@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>我想你了</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #000;
+      font-family: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      color: #fff;
+    }
+
+    .center-panel {
+      text-align: center;
+      padding: 32px 40px;
+      border-radius: 24px;
+      background: rgba(255, 228, 236, 0.06);
+      border: 1px solid rgba(255, 105, 180, 0.5);
+      box-shadow: 0 10px 40px rgba(0,0,0,0.8);
+      backdrop-filter: blur(12px);
+    }
+
+    .title {
+      font-size: 28px;
+      font-weight: 700;
+      color: #ff4f8b;
+      margin-bottom: 16px;
+    }
+
+    .hint {
+      font-size: 13px;
+      color: #bbbbbb;
+      margin-bottom: 20px;
+    }
+
+    .start-btn {
+      padding: 10px 26px;
+      border-radius: 999px;
+      border: none;
+      outline: none;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 600;
+      color: #fff;
+      background: #f06292;
+      box-shadow: 0 6px 18px rgba(240,98,146,0.6);
+      transition: all 0.18s ease;
+    }
+
+    .start-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 26px rgba(240,98,146,0.85);
+    }
+
+    .start-btn:disabled {
+      opacity: 0.7;
+      cursor: default;
+      box-shadow: none;
+      transform: none;
+    }
+
+    .esc-tip {
+      font-size: 11px;
+      color: #888;
+      margin-top: 8px;
+    }
+
+    .popup {
+      position: absolute;
+      width: 230px;
+      min-height: 70px;
+      padding: 12px 16px;
+      border-radius: 16px;
+      box-shadow: 0 10px 26px rgba(0,0,0,0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      color: #333;
+      text-align: center;
+      word-break: break-all;
+      animation: fadeIn 0.22s ease-out;
+      z-index: 10;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: scale(0.85);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="center-panel" id="panel">
+    <div class="title">小兮小兮！</div>
+    <div class="hint">点击下面的按钮后，会有很多很多小提示来找你～</div>
+    <button class="start-btn" id="startBtn">点点这里</button>
+    <div class="esc-tip">按下键盘 ESC 键可停止并关闭所有弹窗（手机上点刷新即可重来）</div>
+  </div>
+
+  <script>
+    const PHRASES = [
+      "我想你了",
+      "等你回来",
+      "等下次见面，我抱你",
+      "你今天，没有偷懒",
+      "委屈你了",
+      "愿你今晚好梦",
+      "吃饱！不要再熬夜",
+      "我会一直在",
+      "等我回来娶你",
+      "你是我的小朋友",
+      "保持可爱，保持被爱",
+      "我超喜欢你",
+      "你出现就是答案",
+      "多喝热水（真的）",
+      "你永远值得被偏爱",
+      "我在为你努力变好",
+      "今天也要元气满满",
+      "看到这里说明我很想你",
+      "别担心，我在呢",
+      "这一条，是专门给你的"
+    ];
+
+    const BG_COLORS = [
+      "#FFE4E1", "#FFF0F5", "#E6FFFB", "#E8F5E9", "#FFF9C4",
+      "#E3F2FD", "#F3E5F5", "#FFE0B2", "#F8BBD0", "#DCEDC8"
+    ];
+
+    const MAX_WINDOWS = 100;
+    const SPAWN_INTERVAL = 150; // 毫秒
+
+    const popups = [];
+    let running = false;
+    let timerId = null;
+
+    const startBtn = document.getElementById('startBtn');
+
+    function createPopup() {
+      if (!running) return;
+
+      if (popups.length >= MAX_WINDOWS) {
+        const old = popups.shift();
+        if (old && old.parentNode) {
+          old.parentNode.removeChild(old);
+        }
+      }
+
+      const div = document.createElement('div');
+      div.className = 'popup';
+
+      const text = PHRASES[Math.floor(Math.random() * PHRASES.length)];
+      const bg = BG_COLORS[Math.floor(Math.random() * BG_COLORS.length)];
+      div.textContent = text;
+      div.style.backgroundColor = bg;
+
+      document.body.appendChild(div);
+
+      const rect = div.getBoundingClientRect();
+      const w = rect.width;
+      const h = rect.height;
+
+      const maxX = window.innerWidth - w - 10;
+      const maxY = window.innerHeight - h - 10;
+
+      const x = Math.max(5, Math.random() * maxX);
+      const y = Math.max(5, Math.random() * maxY);
+
+      div.style.left = x + "px";
+      div.style.top = y + "px";
+
+      popups.push(div);
+    }
+
+    function spawnLoop() {
+      if (!running) return;
+      createPopup();
+      timerId = setTimeout(spawnLoop, SPAWN_INTERVAL);
+    }
+
+    function startPopups() {
+      if (running) return;
+      running = true;
+      startBtn.disabled = true;
+      startBtn.textContent = "正在想你中…";
+      spawnLoop();
+    }
+
+    function stopAll() {
+      running = false;
+      if (timerId) {
+        clearTimeout(timerId);
+        timerId = null;
+      }
+      while (popups.length) {
+        const p = popups.pop();
+        if (p && p.parentNode) p.parentNode.removeChild(p);
+      }
+      startBtn.disabled = false;
+      startBtn.textContent = "再开始一次";
+    }
+
+    startBtn.addEventListener("click", startPopups);
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" || e.key === "Esc") {
+        stopAll();
+      }
+    });
+  </script>
+</body>
+</html>
